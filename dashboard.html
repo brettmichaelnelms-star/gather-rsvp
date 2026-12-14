@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Your events · Gather & RSVP{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">YOUR EVENTS</div><h1>Gather people together.</h1><p class="muted">Create an invitation and keep track of who's coming.</p></div>
+  <a class="primary button-link" href="{{ url_for('new_event') }}">＋ New event</a>
+</div>
+{% if events %}
+  <div class="event-list">
+  {% for event in events %}
+    <a class="event-card" href="{{ url_for('event_detail', event_id=event.id) }}">
+      <div class="event-date"><strong>{{ event.event_date[8:10] }}</strong><span>{{ event.event_date[5:7] }}/{{ event.event_date[0:4] }}</span></div>
+      <div class="event-main"><h2>{{ event.title }}</h2><p>{{ event.event_date|pretty_date }} · {{ event.event_time }} · {{ event.location }}</p>
+        <div class="mini-stats"><span>✓ {{ event.headcount or 0 }} attending</span><span>{{ event.response_count or 0 }} responses</span></div>
+      </div><span class="arrow">›</span>
+    </a>
+  {% endfor %}
+  </div>
+{% else %}
+  <section class="empty-state"><div class="empty-icon">✦</div><h2>Your first gathering starts here.</h2><p class="muted">Create an event, share the invitation link by text, and let guests RSVP.</p><a class="primary button-link" href="{{ url_for('new_event') }}">Create your first event</a></section>
+{% endif %}
+{% endblock %}

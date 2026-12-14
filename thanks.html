@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}RSVP received · Gather & RSVP{% endblock %}
+{% block content %}
+<section class="thanks-card"><div class="thanks-icon">✓</div><div class="eyebrow">RESPONSE RECEIVED</div><h1>Thanks, {{ name }}!</h1>
+{% if attendance == 'yes' %}<p>We're looking forward to seeing you!</p>{% elif attendance == 'maybe' %}<p>Thanks for letting us know. We hope you can make it!</p>{% else %}<p>Thanks for responding. You'll be missed!</p>{% endif %}
+<div class="thanks-event"><strong>{{ event.title }}</strong><span>{{ event.event_date|pretty_date }} · {{ event.event_time }}</span><span>{{ event.location }}</span></div>
+<a class="secondary button-link" href="{{ url_for('public_event', token=event.public_token) }}">Update my response</a></section>
+{% endblock %}

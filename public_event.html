@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}You're invited · {{ event.title }}{% endblock %}
+{% block content %}
+<section class="invite-card">
+  <div class="invite-top"><div class="eyebrow light">A LITTLE TIME TOGETHER</div><div class="sparkle">✦</div><h1>You're<br>Invited!</h1><div class="invite-rule"></div><h2>{{ event.title }}</h2><p>{{ event.description }}</p></div>
+  <div class="event-info">
+    <div><span class="info-icon">▦</span><span>{{ event.event_date|pretty_date }}</span></div>
+    <div><span class="info-icon">◷</span><span>{{ event.event_time }}</span></div>
+    <div><span class="info-icon">⌖</span><span>{{ event.location }}</span></div>
+  </div>
+  <div class="rsvp-form">
+    <h2>Will you be joining us?</h2><p class="muted">Enter your name and let the host know.</p>
+    <form method="post">
+      <label>Your name</label><input name="guest_name" required maxlength="80" placeholder="First and last name">
+      <label>Your response</label>
+      <div class="choice-grid">
+        <label class="choice"><input type="radio" name="attendance" value="yes" required><span>✓ Yes!</span></label>
+        <label class="choice"><input type="radio" name="attendance" value="maybe"><span>Maybe</span></label>
+        <label class="choice"><input type="radio" name="attendance" value="no"><span>Can't make it</span></label>
+      </div>
+      <label>How many people, including you?</label><select name="party_size"><option>1</option>{% for n in range(2,21) %}<option>{{ n }}</option>{% endfor %}</select>
+      <label>Message to the host <span class="optional">Optional</span></label><textarea name="message" rows="2" maxlength="300" placeholder="Anything you'd like the host to know?"></textarea>
+      <button class="primary full">Send my RSVP →</button>
+    </form>
+    <p class="hint center">You can submit again with the same name to update your response.</p>
+  </div>
+</section>
+{% endblock %}

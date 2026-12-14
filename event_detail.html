@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ event.title }} · Gather & RSVP{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('dashboard') }}">← All events</a>
+<div class="page-heading detail-heading"><div><div class="eyebrow">EVENT OVERVIEW</div><h1>{{ event.title }}</h1><p class="muted">{{ event.event_date|pretty_date }} · {{ event.event_time }} · {{ event.location }}</p></div><a class="secondary button-link" href="{{ url_for('public_event', token=event.public_token) }}" target="_blank">Preview invitation ↗</a></div>
+<div class="stats-grid">
+  <div class="stat"><strong>{{ totals.headcount or 0 }}</strong><span>People attending</span></div>
+  <div class="stat"><strong>{{ totals.yes_count or 0 }}</strong><span>Yes responses</span></div>
+  <div class="stat"><strong>{{ totals.maybe_count or 0 }}</strong><span>Maybe</span></div>
+  <div class="stat"><strong>{{ totals.no_count or 0 }}</strong><span>Unable to attend</span></div>
+</div>
+<section class="share-card"><div><div class="eyebrow">SHARE YOUR INVITATION</div><h2>Invite guests by text</h2><p class="muted">Copy the link or open your phone's messaging app with an invitation ready to send.</p></div>
+  <div class="share-row"><input id="inviteLink" readonly value="{{ public_url }}"><button class="secondary" onclick="navigator.clipboard.writeText(document.getElementById('inviteLink').value).then(()=>this.textContent='Copied!')">Copy link</button></div>
+  <a class="primary button-link full center" href="{{ sms_link }}">✉ Open text message</a>
+  <p class="hint">Your phone will open a text draft. You choose the recipients and send it.</p>
+</section>
+<section class="responses"><div class="section-heading"><h2>Guest responses</h2><span class="count">{{ responses|length }} total</span></div>
+{% if responses %}
+<div class="table-wrap"><table><thead><tr><th>Guest</th><th>Response</th><th>Party size</th><th>Message</th></tr></thead><tbody>
+{% for r in responses %}<tr><td><strong>{{ r.guest_name }}</strong></td><td><span class="pill {{ r.attendance }}">{{ r.attendance|title }}</span></td><td>{{ r.party_size if r.attendance == 'yes' else '—' }}</td><td>{{ r.message or '—' }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<div class="empty-small">No responses yet. Share the invitation to get started.</div>{% endif %}
+</section>
+{% endblock %}

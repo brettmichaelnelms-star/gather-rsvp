@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Create event · Gather & RSVP{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('dashboard') }}">← All events</a>
+<section class="form-card">
+  <div class="eyebrow">NEW INVITATION</div><h1>What are we celebrating?</h1><p class="muted">Add the details guests will see on their invitation.</p>
+  <form method="post">
+    <label>Event name</label><input name="title" required maxlength="100" value="{{ event.title if event else 'Sunday Fellowship Dinner' }}">
+    <label>Invitation message <span class="optional">Optional</span></label><textarea name="description" rows="3" maxlength="500">{{ event.description if event else 'Join us for food, fellowship, and a wonderful time together.' }}</textarea>
+    <div class="two-col"><div><label>Date</label><input type="date" name="event_date" required value="{{ event.event_date if event else '2026-12-13' }}"></div>
+    <div><label>Time</label><input type="time" name="event_time" required value="{{ event.event_time if event else '14:00' }}"></div></div>
+    <label>Location</label><input name="location" required maxlength="150" value="{{ event.location if event else "Mamaw's House" }}">
+    <button class="primary full">Create invitation →</button>
+  </form>
+</section>
+{% endblock %}

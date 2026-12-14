@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Organizer sign in · Gather & RSVP{% endblock %}
+{% block content %}
+<section class="login-card">
+  <div class="eyebrow">ORGANIZER ACCESS</div>
+  <h1>Welcome back.</h1>
+  <p class="muted">Sign in to create events and manage guest responses.</p>
+  <form method="post">
+    <label>Organizer password</label>
+    <input type="password" name="password" required autofocus placeholder="Enter password">
+    <button class="primary full">Sign in</button>
+  </form>
+  <p class="hint">First-time setup? Set the <code>ADMIN_PASSWORD</code> environment variable before sharing this app online.</p>
+</section>
+{% endblock %}
