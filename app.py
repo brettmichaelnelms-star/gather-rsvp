@@ -153,15 +153,23 @@ def dashboard():
     with db() as conn:
         events = conn.execute("""
             SELECT e.*,
-              SUM(CASE WHEN r.attendance='yes' THEN 1 ELSE 0 END) AS yes_count,
-              SUM(CASE WHEN r.attendance='yes' THEN r.party_size ELSE 0 END) AS headcount,
-              SUM(CASE WHEN r.attendance='no' THEN 1 ELSE 0 END) AS no_count,
-              SUM(CASE WHEN r.attendance='maybe' THEN 1 ELSE 0 END) AS maybe_count,
+              COALESCE(SUM(CASE WHEN r.attendance='yes' THEN 1 ELSE 0 END), 0) AS yes_count,
+              COALESCE(SUM(CASE WHEN r.attendance='yes' THEN r.party_size ELSE 0 END), 0) AS headcount,
+              COALESCE(SUM(CASE WHEN r.attendance='no' THEN 1 ELSE 0 END), 0) AS no_count,
+              COALESCE(SUM(CASE WHEN r.attendance='maybe' THEN 1 ELSE 0 END), 0) AS maybe_count,
               COUNT(r.id) AS response_count
             FROM events e LEFT JOIN responses r ON r.event_id=e.id
-            GROUP BY e.id ORDER BY e.event_date DESC, e.id DESC
+            GROUP BY e.id ORDER BY e.event_date ASC, e.id DESC
         """).fetchall()
-    return render_template("dashboard.html", events=events)
+    today = datetime.utcnow().date().isoformat()
+    totals = {
+        "events": len(events),
+        "upcoming": sum(1 for event in events if event["event_date"] >= today),
+        "attending": sum(int(event["headcount"] or 0) for event in events),
+        "responses": sum(int(event["response_count"] or 0) for event in events),
+        "maybe": sum(int(event["maybe_count"] or 0) for event in events),
+    }
+    return render_template("dashboard.html", events=events, totals=totals, today=today)
 
 
 @app.route("/events/new", methods=["GET", "POST"])
