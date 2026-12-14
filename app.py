@@ -7,42 +7,106 @@ from urllib.parse import quote
 
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 
+try:
+    import psycopg
+    from psycopg.rows import dict_row
+except ImportError:
+    psycopg = None
+    dict_row = None
+
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "change-this-before-deploying")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "change-me")
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 DATABASE = os.environ.get("DATABASE_PATH", "rsvp.db")
 
 
+class DatabaseConnection:
+    """Small adapter so the same parameterized queries work on SQLite and PostgreSQL."""
+    def __init__(self):
+        self.is_postgres = bool(DATABASE_URL)
+        if self.is_postgres:
+            if psycopg is None:
+                raise RuntimeError("PostgreSQL support is missing. Install psycopg[binary].")
+            self.connection = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        else:
+            self.connection = sqlite3.connect(DATABASE)
+            self.connection.row_factory = sqlite3.Row
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            if exc_type:
+                self.connection.rollback()
+            else:
+                self.connection.commit()
+        finally:
+            self.connection.close()
+
+    def execute(self, sql, params=()):
+        if self.is_postgres:
+            sql = sql.replace("?", "%s")
+        return self.connection.execute(sql, params)
+
+
 def db():
-    conn = sqlite3.connect(DATABASE)
-    conn.row_factory = sqlite3.Row
-    return conn
+    return DatabaseConnection()
 
 
 def init_db():
     with db() as conn:
-        conn.executescript("""
-        CREATE TABLE IF NOT EXISTS events (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            description TEXT DEFAULT '',
-            event_date TEXT NOT NULL,
-            event_time TEXT NOT NULL,
-            location TEXT NOT NULL,
-            public_token TEXT NOT NULL UNIQUE,
-            created_at TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS responses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
-            guest_name TEXT NOT NULL,
-            attendance TEXT NOT NULL CHECK(attendance IN ('yes','no','maybe')),
-            party_size INTEGER NOT NULL DEFAULT 1,
-            message TEXT DEFAULT '',
-            updated_at TEXT NOT NULL,
-            UNIQUE(event_id, guest_name)
-        );
-        """)
+        if conn.is_postgres:
+            conn.execute("""
+            CREATE TABLE IF NOT EXISTS events (
+                id BIGSERIAL PRIMARY KEY,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                event_date TEXT NOT NULL,
+                event_time TEXT NOT NULL,
+                location TEXT NOT NULL,
+                public_token TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL
+            )
+            """)
+            conn.execute("""
+            CREATE TABLE IF NOT EXISTS responses (
+                id BIGSERIAL PRIMARY KEY,
+                event_id BIGINT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+                guest_name TEXT NOT NULL,
+                attendance TEXT NOT NULL CHECK(attendance IN ('yes','no','maybe')),
+                party_size INTEGER NOT NULL DEFAULT 1,
+                message TEXT DEFAULT '',
+                updated_at TEXT NOT NULL,
+                UNIQUE(event_id, guest_name)
+            )
+            """)
+        else:
+            conn.execute("""
+            CREATE TABLE IF NOT EXISTS events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                event_date TEXT NOT NULL,
+                event_time TEXT NOT NULL,
+                location TEXT NOT NULL,
+                public_token TEXT NOT NULL UNIQUE,
+                created_at TEXT NOT NULL
+            )
+            """)
+            conn.execute("""
+            CREATE TABLE IF NOT EXISTS responses (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+                guest_name TEXT NOT NULL,
+                attendance TEXT NOT NULL CHECK(attendance IN ('yes','no','maybe')),
+                party_size INTEGER NOT NULL DEFAULT 1,
+                message TEXT DEFAULT '',
+                updated_at TEXT NOT NULL,
+                UNIQUE(event_id, guest_name)
+            )
+            """)
 
 
 def admin_required(fn):
